@@ -7,9 +7,7 @@ on:
   workflow_dispatch: {}
 
 permissions:
-  contents: write
-  pages: write
-  id-token: write
+  contents: read
 
 concurrency:
   group: daily-news
@@ -19,9 +17,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+    permissions:
+      contents: write
     env:
       # 页面上的日期、往期存档的文件名都按韩国时间算
       TZ: Asia/Seoul
@@ -70,5 +67,18 @@ jobs:
         with:
           path: output
 
+  # 发布单独放在一个 job 里:刚上传的页面包要过几秒才查得到,
+  # 紧接着在同一个 job 里发布会偶尔报 “No artifacts named github-pages”。
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
       - id: deploy
         uses: actions/deploy-pages@v5
